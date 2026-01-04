@@ -1,0 +1,1277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/jpeg" href="icon.jpg">
+    <link rel="shortcut icon" type="image/png" href="icon.png">
+    <link rel="apple-touch-icon" href="icon.png">
+    <title>GPAlytics - GPA Calculator</title>
+    <style>
+        :root {
+            /* Light Theme Colors */
+            --bg-primary: linear-gradient(135deg, #1e3c72 0%, #2a5298 50%, #7e8ba3 100%);
+            --bg-secondary: rgba(255, 255, 255, 0.95);
+            --bg-input: rgba(255, 255, 255, 0.9);
+            --bg-input-hover: rgba(255, 255, 255, 1);
+            --text-primary: #1a1a2e;
+            --text-secondary: #4a5568;
+            --text-muted: #718096;
+            --border-color: rgba(255, 255, 255, 0.3);
+            --border-input: rgba(255, 255, 255, 0.5);
+            --accent-color: #2563eb;
+            --accent-hover: #1d4ed8;
+            --result-bg: rgba(255, 255, 255, 0.15);
+            --shadow: rgba(0, 0, 0, 0.2);
+        }
+
+        [data-theme="dark"] {
+            /* Dark Theme Colors */
+            --bg-primary: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #334155 100%);
+            --bg-secondary: rgba(15, 23, 42, 0.95);
+            --bg-input: rgba(30, 41, 59, 0.8);
+            --bg-input-hover: rgba(30, 41, 59, 1);
+            --text-primary: #f1f5f9;
+            --text-secondary: #cbd5e1;
+            --text-muted: #94a3b8;
+            --border-color: rgba(255, 255, 255, 0.1);
+            --border-input: rgba(255, 255, 255, 0.2);
+            --accent-color: #3b82f6;
+            --accent-hover: #2563eb;
+            --result-bg: rgba(30, 41, 59, 0.4);
+            --shadow: rgba(0, 0, 0, 0.5);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: var(--bg-primary);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 15px;
+            position: relative;
+            overflow-x: hidden;
+            transition: background 0.3s ease;
+        }
+
+        /* University-themed background decorations */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: 
+                url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.05'%3E%3Cpath d='M30 0l30 30-30 30L0 30z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+            opacity: 0.3;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        .container {
+            background: var(--bg-secondary);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            box-shadow: 0 20px 60px var(--shadow);
+            max-width: 1400px;
+            width: 100%;
+            padding: 25px;
+            position: relative;
+            z-index: 1;
+            border: 1px solid var(--border-color);
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 400px;
+            gap: 30px;
+            align-items: start;
+        }
+
+        .header-section {
+            position: relative;
+            text-align: center;
+            margin-bottom: 25px;
+        }
+
+        .header-icons {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 10px;
+            font-size: 2rem;
+        }
+
+        .header-icon {
+            animation: float 3s ease-in-out infinite;
+        }
+
+        .header-icon:nth-child(2) {
+            animation-delay: 0.5s;
+        }
+
+        .header-icon:nth-child(3) {
+            animation-delay: 1s;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+        }
+
+        h1 {
+            color: var(--text-primary);
+            text-align: center;
+            margin-bottom: 5px;
+            font-size: 1.8rem;
+            font-weight: 700;
+            transition: color 0.3s ease;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: var(--text-secondary);
+            margin-bottom: 20px;
+            font-size: 0.9rem;
+            transition: color 0.3s ease;
+        }
+
+        .theme-toggle {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: var(--bg-input);
+            border: 2px solid var(--border-input);
+            border-radius: 50px;
+            width: 60px;
+            height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-size: 1.5rem;
+            transition: all 0.3s ease;
+            z-index: 1000;
+            box-shadow: 0 4px 15px var(--shadow);
+        }
+
+        .theme-toggle:hover {
+            transform: scale(1.1);
+            background: var(--bg-input-hover);
+        }
+
+        .theme-toggle:active {
+            transform: scale(0.95);
+        }
+
+        /* Modal Styles */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(5px);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 2000;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.3s ease, visibility 0.3s ease;
+        }
+
+        .modal-overlay.show {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        body.modal-open {
+            overflow: hidden;
+        }
+
+        .modal-content {
+            background: var(--bg-secondary);
+            border-radius: 20px;
+            padding: 35px;
+            max-width: 600px;
+            width: 90%;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 20px 60px var(--shadow);
+            border: 2px solid var(--border-color);
+            transform: scale(0.9);
+            transition: transform 0.3s ease;
+            position: relative;
+        }
+
+        .modal-overlay.show .modal-content {
+            transform: scale(1);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .modal-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .modal-close {
+            background: transparent;
+            border: none;
+            font-size: 1.8rem;
+            cursor: pointer;
+            color: var(--text-secondary);
+            transition: color 0.3s ease, transform 0.2s ease;
+            padding: 5px;
+            line-height: 1;
+        }
+
+        .modal-close:hover {
+            color: var(--text-primary);
+            transform: rotate(90deg);
+        }
+
+        .modal-body {
+            color: var(--text-primary);
+            line-height: 1.8;
+            margin-bottom: 25px;
+        }
+
+        .modal-body h3 {
+            color: var(--accent-color);
+            margin: 20px 0 10px 0;
+            font-size: 1.1rem;
+        }
+
+        .modal-body ul {
+            margin-left: 20px;
+            margin-bottom: 15px;
+        }
+
+        .modal-body li {
+            margin-bottom: 8px;
+        }
+
+        .modal-body p {
+            margin-bottom: 15px;
+        }
+
+        .modal-buttons {
+            display: flex;
+            gap: 15px;
+            justify-content: flex-end;
+            flex-wrap: wrap;
+        }
+
+        .modal-btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .modal-btn-primary {
+            background: linear-gradient(135deg, var(--accent-color) 0%, var(--accent-hover) 100%);
+            color: white;
+            box-shadow: 0 4px 15px rgba(37, 99, 235, 0.3);
+        }
+
+        .modal-btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(37, 99, 235, 0.4);
+        }
+
+        .modal-btn-secondary {
+            background: var(--bg-input);
+            color: var(--text-primary);
+            border: 2px solid var(--border-input);
+        }
+
+        .modal-btn-secondary:hover {
+            background: var(--bg-input-hover);
+        }
+
+        .inputs-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .input-card {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            position: relative;
+        }
+
+        .input-icon {
+            position: absolute;
+            top: -8px;
+            right: -8px;
+            font-size: 1.2rem;
+            opacity: 0.6;
+            z-index: 2;
+        }
+
+        .input-caption {
+            text-align: center;
+            color: var(--text-primary);
+            font-weight: 600;
+            font-size: 0.85rem;
+            line-height: 1.3;
+            transition: color 0.3s ease;
+        }
+
+        .input-caption .optional {
+            display: block;
+            color: var(--text-muted);
+            font-size: 0.65rem;
+            font-weight: 400;
+            margin-top: 2px;
+        }
+
+        .input-wrapper {
+            position: relative;
+            width: 100%;
+            max-width: 120px;
+        }
+
+        input[type="number"] {
+            width: 100%;
+            aspect-ratio: 1;
+            padding: 0;
+            border: 2px solid var(--border-input);
+            border-radius: 12px;
+            font-size: 1.2rem;
+            font-weight: 600;
+            text-align: center;
+            transition: all 0.3s ease;
+            background: var(--bg-input);
+            color: var(--text-primary);
+        }
+
+        input[type="number"]:focus {
+            outline: none;
+            border-color: var(--accent-color);
+            box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.15);
+            background: var(--bg-input-hover);
+            transform: scale(1.05);
+        }
+
+        input[type="number"]:hover {
+            border-color: var(--accent-color);
+            background: var(--bg-input-hover);
+        }
+
+        /* Touch-friendly improvements */
+        @media (hover: none) and (pointer: coarse) {
+            input[type="number"] {
+                font-size: 16px; /* Prevents zoom on iOS */
+            }
+
+            .calculate-btn,
+            .modal-btn {
+                min-height: 44px; /* Minimum touch target size */
+            }
+
+            .theme-toggle {
+                min-width: 44px;
+                min-height: 44px;
+            }
+        }
+
+        .range-hint {
+            font-size: 0.6rem;
+            color: var(--text-muted);
+            text-align: center;
+            margin-top: 2px;
+            transition: color 0.3s ease;
+        }
+
+        .calculate-btn {
+            width: 100%;
+            margin: 0 auto;
+            display: block;
+            padding: 12px;
+            background: linear-gradient(135deg, var(--accent-color) 0%, var(--accent-hover) 100%);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+            margin-top: 15px;
+            box-shadow: 0 4px 15px rgba(37, 99, 235, 0.3);
+        }
+
+        .calculate-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(37, 99, 235, 0.4);
+        }
+
+        .calculate-btn:active {
+            transform: translateY(-1px);
+        }
+
+        .result-section {
+            position: sticky;
+            top: 20px;
+        }
+
+        .result {
+            padding: 25px;
+            background: var(--result-bg);
+            backdrop-filter: blur(10px);
+            border-radius: 16px;
+            text-align: center;
+            display: none;
+            border: 2px solid var(--border-color);
+            transition: all 0.3s ease;
+        }
+
+        .result.show {
+            display: block;
+            animation: fadeIn 0.5s ease;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .result-label {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            margin-bottom: 10px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            transition: color 0.3s ease;
+        }
+
+        .result-value {
+            font-size: 3rem;
+            font-weight: 700;
+            color: var(--accent-color);
+            margin-bottom: 15px;
+            text-shadow: 0 2px 10px rgba(37, 99, 235, 0.3);
+            transition: color 0.3s ease;
+        }
+
+        .result-description {
+            font-size: 0.85rem;
+            color: var(--text-primary);
+            line-height: 1.5;
+            transition: color 0.3s ease;
+        }
+
+        .error-message {
+            color: #ef4444;
+            font-size: 0.75rem;
+            margin-top: 4px;
+            text-align: center;
+            display: none;
+            min-height: 18px;
+        }
+
+        .error-message.show {
+            display: block;
+        }
+
+        /* Very Large Screens */
+        @media (min-width: 1400px) {
+            .container {
+                max-width: 1400px;
+                padding: 40px;
+            }
+
+            .main-content {
+                gap: 40px;
+            }
+
+            .inputs-grid {
+                gap: 25px;
+            }
+
+            .input-wrapper {
+                max-width: 150px;
+            }
+        }
+
+        /* Large Tablets and Small Desktops */
+        @media (max-width: 1200px) {
+            .container {
+                max-width: 100%;
+                padding: 30px;
+            }
+
+            .main-content {
+                gap: 25px;
+            }
+
+            .result-section {
+                max-width: 350px;
+            }
+        }
+
+        /* Tablets */
+        @media (max-width: 1024px) {
+            .main-content {
+                grid-template-columns: 1fr;
+                gap: 25px;
+            }
+
+            .result-section {
+                position: relative;
+                top: 0;
+                max-width: 100%;
+            }
+
+            .result {
+                margin-top: 0;
+            }
+
+            .inputs-grid {
+                grid-template-columns: repeat(3, 1fr);
+                gap: 20px;
+            }
+
+            .input-wrapper {
+                max-width: 140px;
+            }
+        }
+
+        /* Small Tablets */
+        @media (max-width: 768px) {
+            body {
+                padding: 10px;
+                align-items: flex-start;
+                padding-top: 60px;
+            }
+
+            .container {
+                padding: 20px 15px;
+                border-radius: 16px;
+            }
+
+            .theme-toggle {
+                top: 10px;
+                right: 10px;
+                width: 50px;
+                height: 50px;
+                font-size: 1.2rem;
+            }
+
+            .header-section {
+                margin-bottom: 20px;
+            }
+
+            .header-icons {
+                font-size: 1.5rem;
+                gap: 10px;
+                margin-bottom: 8px;
+            }
+
+            h1 {
+                font-size: 1.5rem;
+                margin-bottom: 4px;
+            }
+
+            .subtitle {
+                font-size: 0.85rem;
+                margin-bottom: 15px;
+            }
+
+            .inputs-grid {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 15px;
+                margin-bottom: 20px;
+            }
+
+            .input-wrapper {
+                max-width: 100%;
+            }
+
+            .input-caption {
+                font-size: 0.8rem;
+            }
+
+            .input-caption .optional {
+                font-size: 0.6rem;
+            }
+
+            input[type="number"] {
+                font-size: 1.1rem;
+            }
+
+            .range-hint {
+                font-size: 0.55rem;
+            }
+
+            .calculate-btn {
+                padding: 14px;
+                font-size: 1rem;
+                margin-top: 15px;
+            }
+
+            .result {
+                padding: 25px 20px;
+            }
+
+            .result-label {
+                font-size: 0.8rem;
+                margin-bottom: 8px;
+            }
+
+            .result-value {
+                font-size: 2.5rem;
+                margin-bottom: 12px;
+            }
+
+            .result-description {
+                font-size: 0.85rem;
+            }
+
+            .modal-content {
+                padding: 25px 20px;
+                max-width: 95%;
+                margin: 20px;
+            }
+
+            .modal-title {
+                font-size: 1.2rem;
+            }
+
+            .modal-body {
+                font-size: 0.9rem;
+            }
+
+            .modal-body h3 {
+                font-size: 1rem;
+                margin: 15px 0 8px 0;
+            }
+
+            .modal-buttons {
+                flex-direction: column;
+                gap: 10px;
+            }
+
+            .modal-btn {
+                width: 100%;
+                padding: 12px;
+            }
+        }
+
+        /* Large Phones */
+        @media (max-width: 480px) {
+            body {
+                padding: 8px;
+                padding-top: 55px;
+            }
+
+            .container {
+                padding: 15px 12px;
+                border-radius: 12px;
+            }
+
+            .header-icons {
+                font-size: 1.2rem;
+                gap: 8px;
+            }
+
+            h1 {
+                font-size: 1.3rem;
+            }
+
+            .subtitle {
+                font-size: 0.8rem;
+                margin-bottom: 15px;
+            }
+
+            .inputs-grid {
+                grid-template-columns: 1fr;
+                gap: 18px;
+                margin-bottom: 18px;
+            }
+
+            .input-card {
+                gap: 10px;
+            }
+
+            .input-icon {
+                font-size: 1rem;
+                top: -6px;
+                right: -6px;
+            }
+
+            .input-caption {
+                font-size: 0.85rem;
+            }
+
+            .input-wrapper {
+                max-width: 150px;
+            }
+
+            input[type="number"] {
+                font-size: 1rem;
+                border-radius: 10px;
+            }
+
+            .range-hint {
+                font-size: 0.5rem;
+            }
+
+            .calculate-btn {
+                padding: 12px;
+                font-size: 0.95rem;
+                border-radius: 10px;
+            }
+
+            .result {
+                padding: 20px 15px;
+                border-radius: 12px;
+            }
+
+            .result-label {
+                font-size: 0.75rem;
+            }
+
+            .result-value {
+                font-size: 2rem;
+            }
+
+            .result-description {
+                font-size: 0.8rem;
+            }
+
+            .modal-content {
+                padding: 20px 15px;
+                border-radius: 16px;
+            }
+
+            .modal-title {
+                font-size: 1.1rem;
+            }
+
+            .modal-body {
+                font-size: 0.85rem;
+                line-height: 1.6;
+            }
+
+            .modal-body h3 {
+                font-size: 0.95rem;
+            }
+
+            .modal-body ul {
+                margin-left: 15px;
+            }
+
+            .modal-body li {
+                margin-bottom: 6px;
+            }
+        }
+
+        /* Small Phones */
+        @media (max-width: 360px) {
+            body {
+                padding: 5px;
+                padding-top: 50px;
+            }
+
+            .container {
+                padding: 12px 10px;
+            }
+
+            .theme-toggle {
+                width: 45px;
+                height: 45px;
+                font-size: 1rem;
+                top: 8px;
+                right: 8px;
+            }
+
+            .header-icons {
+                font-size: 1rem;
+            }
+
+            h1 {
+                font-size: 1.1rem;
+            }
+
+            .subtitle {
+                font-size: 0.75rem;
+            }
+
+            .input-wrapper {
+                max-width: 130px;
+            }
+
+            input[type="number"] {
+                font-size: 0.9rem;
+            }
+
+            .result-value {
+                font-size: 1.8rem;
+            }
+
+            .modal-content {
+                padding: 15px 12px;
+            }
+
+            .modal-title {
+                font-size: 1rem;
+            }
+
+            .modal-body {
+                font-size: 0.8rem;
+            }
+        }
+
+        /* Landscape Orientation for Phones */
+        @media (max-width: 768px) and (orientation: landscape) {
+            body {
+                padding-top: 10px;
+            }
+
+            .header-section {
+                margin-bottom: 15px;
+            }
+
+            .header-icons {
+                font-size: 1.2rem;
+                margin-bottom: 5px;
+            }
+
+            h1 {
+                font-size: 1.2rem;
+                margin-bottom: 2px;
+            }
+
+            .subtitle {
+                margin-bottom: 10px;
+                font-size: 0.75rem;
+            }
+
+            .inputs-grid {
+                grid-template-columns: repeat(3, 1fr);
+                gap: 12px;
+                margin-bottom: 15px;
+            }
+
+            .input-wrapper {
+                max-width: 100px;
+            }
+
+            input[type="number"] {
+                font-size: 0.95rem;
+            }
+
+            .result {
+                padding: 15px;
+            }
+
+            .result-value {
+                font-size: 2rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Warning Modal -->
+    <div class="modal-overlay" id="warningModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title">
+                    ⚠️ Important Notice
+                </div>
+                <button class="modal-close" id="closeModal" aria-label="Close modal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p><strong>This GPA calculator is based on research findings, but please note that not all factors affecting academic performance were included in the study.</strong></p>
+                
+                <h3>Research Limitations:</h3>
+                <ul>
+                    <li><strong>Limited Variables:</strong> The research only measured sleep duration, sleep quality, study hours, screen time, and stress level. Important factors such as cognitive ability, self-discipline, learning strategies, teaching quality, motivation, and psychological well-being were not included.</li>
+                    <li><strong>Sample Limitations:</strong> The study used convenience sampling from 112 students, which limits generalizability to all university students.</li>
+                    <li><strong>Self-Reported Data:</strong> All data was self-reported, which may introduce reporting bias or inaccuracies.</li>
+                    <li><strong>Cross-Sectional Design:</strong> The study cannot establish causation, only correlations between variables.</li>
+                    <li><strong>Limited Variance:</strong> GPA scores were skewed toward higher values (mean GPA = 4.23), which may limit the model's predictive power for students with lower GPAs.</li>
+                    <li><strong>Low Explanatory Power:</strong> The regression model explained only 5.9% of GPA variance, indicating that academic performance depends on many complex factors beyond basic lifestyle habits.</li>
+                </ul>
+                
+                <p><strong>Please use this calculator as a general guide rather than a definitive predictor of your academic performance.</strong></p>
+            </div>
+            <div class="modal-buttons">
+                <button class="modal-btn modal-btn-secondary" id="closeModalBtn">I Understand</button>
+                <button class="modal-btn modal-btn-primary" id="readResearchBtn">Read Research Paper</button>
+            </div>
+        </div>
+    </div>
+
+    <button class="theme-toggle" id="themeToggle" aria-label="Toggle theme">
+        <span id="themeIcon">🌙</span>
+    </button>
+
+    <div class="container">
+        <div class="header-section">
+            <div class="header-icons">
+                <div class="header-icon">📚</div>
+                <div class="header-icon">🎓</div>
+                <div class="header-icon">📖</div>
+            </div>
+            <h1>GPAlytics - GPA Calculator</h1>
+            <p class="subtitle">Based on Sleep & Academic Performance Research</p>
+        </div>
+
+        <div class="main-content">
+            <div class="form-section">
+                <form id="gpaForm">
+                    <div class="inputs-grid">
+                        <div class="input-card">
+                            <div class="input-icon">📝</div>
+                            <div class="input-caption">
+                                Daily Study Hours
+                                <span class="optional">0-8 hours</span>
+                            </div>
+                            <div class="input-wrapper">
+                                <input type="number" id="studyHours" name="studyHours" min="0" max="8" step="0.1" placeholder="0" required>
+                            </div>
+                            <div class="range-hint">0 to 8</div>
+                            <div class="error-message" id="studyHoursError"></div>
+                        </div>
+
+                        <div class="input-card">
+                            <div class="input-icon">💻</div>
+                            <div class="input-caption">
+                                Daily Screen Time
+                                <span class="optional">1-24 hours</span>
+                            </div>
+                            <div class="input-wrapper">
+                                <input type="number" id="screenTime" name="screenTime" min="1" max="24" step="0.1" placeholder="0" required>
+                            </div>
+                            <div class="range-hint">1 to 24</div>
+                            <div class="error-message" id="screenTimeError"></div>
+                        </div>
+
+                        <div class="input-card">
+                            <div class="input-icon">😴</div>
+                            <div class="input-caption">
+                                Sleep Quality
+                                <span class="optional">1-5 scale</span>
+                            </div>
+                            <div class="input-wrapper">
+                                <input type="number" id="sleepQuality" name="sleepQuality" min="1" max="5" step="0.1" placeholder="0" required>
+                            </div>
+                            <div class="range-hint">1 (Poor) to 5 (Excellent)</div>
+                            <div class="error-message" id="sleepQualityError"></div>
+                        </div>
+
+                        <div class="input-card">
+                            <div class="input-icon">😰</div>
+                            <div class="input-caption">
+                                Stress Level
+                                <span class="optional">1-5 scale</span>
+                            </div>
+                            <div class="input-wrapper">
+                                <input type="number" id="stressLevel" name="stressLevel" min="1" max="5" step="0.1" placeholder="0" required>
+                            </div>
+                            <div class="range-hint">1 (Low) to 5 (Very High)</div>
+                            <div class="error-message" id="stressLevelError"></div>
+                        </div>
+
+                        <div class="input-card">
+                            <div class="input-icon">⏰</div>
+                            <div class="input-caption">
+                                Sleep Hours
+                                <span class="optional">2-10 hours</span>
+                            </div>
+                            <div class="input-wrapper">
+                                <input type="number" id="sleepHours" name="sleepHours" min="2" max="10" step="0.1" placeholder="0" required>
+                            </div>
+                            <div class="range-hint">2 to 10</div>
+                            <div class="error-message" id="sleepHoursError"></div>
+                        </div>
+
+                        <div class="input-card">
+                            <div class="input-icon">⭐</div>
+                            <div class="input-caption">
+                                Academic Satisfaction
+                                <span class="optional">Optional, 1-5 scale</span>
+                            </div>
+                            <div class="input-wrapper">
+                                <input type="number" id="academicSatisfaction" name="academicSatisfaction" min="1" max="5" step="0.1" placeholder="">
+                            </div>
+                            <div class="range-hint">1 (Low) to 5 (Very High)</div>
+                            <div class="error-message" id="academicSatisfactionError"></div>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="calculate-btn">Calculate GPA</button>
+                </form>
+            </div>
+
+            <div class="result-section">
+                <div class="result" id="result">
+                    <div class="result-label">Predicted GPA</div>
+                    <div class="result-value" id="gpaValue">0.00</div>
+                    <div class="result-description" id="resultDescription"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Theme Management
+        const themeToggle = document.getElementById('themeToggle');
+        const themeIcon = document.getElementById('themeIcon');
+        const html = document.documentElement;
+
+        // Function to get system theme preference
+        function getSystemTheme() {
+            return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        }
+
+        // Function to set theme
+        function setTheme(theme) {
+            html.setAttribute('data-theme', theme);
+            localStorage.setItem('theme', theme);
+            themeIcon.textContent = theme === 'dark' ? '☀️' : '🌙';
+        }
+
+        // Initialize theme on load
+        function initTheme() {
+            const savedTheme = localStorage.getItem('theme');
+            if (savedTheme) {
+                setTheme(savedTheme);
+            } else {
+                // Use system preference if no saved theme
+                const systemTheme = getSystemTheme();
+                setTheme(systemTheme);
+            }
+        }
+
+        // Toggle theme
+        themeToggle.addEventListener('click', () => {
+            const currentTheme = html.getAttribute('data-theme');
+            const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+            setTheme(newTheme);
+        });
+
+        // Listen for system theme changes
+        window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (e) => {
+            // Only update if user hasn't manually set a preference
+            if (!localStorage.getItem('theme')) {
+                setTheme(e.matches ? 'dark' : 'light');
+            }
+        });
+
+        // Initialize theme
+        initTheme();
+
+        // Modal Management
+        const warningModal = document.getElementById('warningModal');
+        const closeModal = document.getElementById('closeModal');
+        const closeModalBtn = document.getElementById('closeModalBtn');
+        const readResearchBtn = document.getElementById('readResearchBtn');
+
+        // Show modal on every page visit
+        function showModal() {
+            // Small delay to ensure smooth animation
+            setTimeout(() => {
+                warningModal.classList.add('show');
+                document.body.classList.add('modal-open');
+            }, 100);
+        }
+
+        // Close modal function
+        function closeModalFunc() {
+            warningModal.classList.remove('show');
+            document.body.classList.remove('modal-open');
+        }
+
+        // Event listeners for closing modal
+        closeModal.addEventListener('click', closeModalFunc);
+        closeModalBtn.addEventListener('click', closeModalFunc);
+
+        // Close modal when clicking outside
+        warningModal.addEventListener('click', (e) => {
+            if (e.target === warningModal) {
+                closeModalFunc();
+            }
+        });
+
+        // Open research paper
+        readResearchBtn.addEventListener('click', () => {
+            const pdfPath = 'The Effect of Sleep Duration on University Students Academic Performance.pdf';
+            window.open(pdfPath, '_blank');
+        });
+
+        // Show modal on every page visit
+        showModal();
+
+        // Form handling
+        const form = document.getElementById('gpaForm');
+        const result = document.getElementById('result');
+        const gpaValue = document.getElementById('gpaValue');
+        const resultDescription = document.getElementById('resultDescription');
+
+        // Validation ranges based on research paper
+        const ranges = {
+            studyHours: { min: 0, max: 8 },
+            screenTime: { min: 1, max: 24 },
+            sleepQuality: { min: 1, max: 5 },
+            stressLevel: { min: 1, max: 5 },
+            sleepHours: { min: 2, max: 10 },
+            academicSatisfaction: { min: 1, max: 5 }
+        };
+
+        function validateInput(id, value) {
+            const field = ranges[id];
+            const errorElement = document.getElementById(id + 'Error');
+            
+            if (!field) return true;
+
+            const numValue = parseFloat(value);
+            
+            if (isNaN(numValue)) {
+                if (id === 'academicSatisfaction' && value === '') {
+                    errorElement.classList.remove('show');
+                    return true; // Optional field can be empty
+                }
+                errorElement.textContent = 'Please enter a valid number';
+                errorElement.classList.add('show');
+                return false;
+            }
+
+            if (numValue < field.min || numValue > field.max) {
+                errorElement.textContent = `Value must be between ${field.min} and ${field.max}`;
+                errorElement.classList.add('show');
+                return false;
+            }
+
+            errorElement.classList.remove('show');
+            return true;
+        }
+
+        function calculateGPA() {
+            const studyHours = parseFloat(document.getElementById('studyHours').value);
+            const screenTime = parseFloat(document.getElementById('screenTime').value);
+            const sleepQuality = parseFloat(document.getElementById('sleepQuality').value);
+            const stressLevel = parseFloat(document.getElementById('stressLevel').value);
+            const sleepHours = parseFloat(document.getElementById('sleepHours').value);
+            const academicSatisfactionInput = document.getElementById('academicSatisfaction').value;
+            const academicSatisfaction = academicSatisfactionInput ? parseFloat(academicSatisfactionInput) : null;
+
+            let gpa;
+
+            if (academicSatisfaction !== null) {
+                // Formula with self-academic satisfaction
+                gpa = 3.693 + (-0.009) * studyHours + (-0.02) * screenTime + 0.032 * sleepQuality + 
+                      (-0.011) * stressLevel + (-0.049) * sleepHours + 0.25 * academicSatisfaction;
+            } else {
+                // Formula without self-academic satisfaction
+                gpa = 4.23 + 0.042 * studyHours + (-0.032) * screenTime + 0.057 * sleepQuality + 
+                      (-0.014) * stressLevel + (-0.017) * sleepHours;
+            }
+
+            // Clamp GPA to valid range (3.0-5.0)
+            gpa = Math.max(3.0, Math.min(5.0, gpa));
+
+            return gpa;
+        }
+
+        function getGPADescription(gpa) {
+            if (gpa >= 4.5) {
+                return "Excellent performance! Keep up the great work with your study habits and sleep quality.";
+            } else if (gpa >= 4.0) {
+                return "Great performance! You're doing well, but there's room for improvement.";
+            } else if (gpa >= 3.5) {
+                return "Good performance. Consider improving sleep quality and managing stress for better results.";
+            } else if (gpa >= 3.0) {
+                return "Fair performance. Focus on improving sleep quality, reducing screen time, and managing stress levels.";
+            } else {
+                return "Consider improving your study habits, sleep quality, and reducing stress for better academic performance.";
+            }
+        }
+
+        // Add input validation on blur
+        const inputs = document.querySelectorAll('input[type="number"]');
+        inputs.forEach(input => {
+            input.addEventListener('blur', function() {
+                validateInput(this.id, this.value);
+            });
+
+            input.addEventListener('input', function() {
+                if (this.value !== '') {
+                    validateInput(this.id, this.value);
+                } else {
+                    document.getElementById(this.id + 'Error').classList.remove('show');
+                }
+            });
+        });
+
+        form.addEventListener('submit', function(e) {
+            e.preventDefault();
+
+            // Validate all required fields
+            let isValid = true;
+            const requiredFields = ['studyHours', 'screenTime', 'sleepQuality', 'stressLevel', 'sleepHours'];
+            
+            requiredFields.forEach(fieldId => {
+                const field = document.getElementById(fieldId);
+                if (!validateInput(fieldId, field.value)) {
+                    isValid = false;
+                }
+            });
+
+            // Validate optional field if provided
+            const academicSatisfactionInput = document.getElementById('academicSatisfaction').value;
+            if (academicSatisfactionInput && !validateInput('academicSatisfaction', academicSatisfactionInput)) {
+                isValid = false;
+            }
+
+            if (!isValid) {
+                return;
+            }
+
+            // Calculate and display GPA
+            const gpa = calculateGPA();
+            gpaValue.textContent = gpa.toFixed(2);
+            resultDescription.textContent = getGPADescription(gpa);
+            result.classList.add('show');
+        });
+    </script>
+</body>
+</html>
+
